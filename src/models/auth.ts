@@ -13,7 +13,13 @@ export type AuthUser = {
   email: string;
   verifiedAt: string;
   avatarUrl?: string | null;
+  photo?: string | null;
+  nomor_hp?: string | null;
   toko?: Toko | null;
+  pemilikToko?: { id: number; nama: string; jabatan?: string | null } | null;
+  /** true jika user masih memakai password awal dari sistem */
+  mustChangePassword?: boolean;
+  passwordChangedAt?: string | null;
   roles: {
     name: "admin" | "client" | string; // bisa tambah role lain
     rolePermissions: string[]; // contoh: ["create_post", ...]

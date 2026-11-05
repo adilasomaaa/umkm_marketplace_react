@@ -320,7 +320,7 @@ const ManagePemilikToko = () => {
   return (
     <div>
       <DashboardBreadcrumbs />
-      <h1 className="text-2xl font-semibold my-4">Kelola Pemilik Toko</h1>
+      <h1 className="text-2xl font-semibold my-4">Kelola Pemilik Usaha</h1>
       <DataTable
         data={items}
         isLoading={isLoading}
@@ -343,7 +343,7 @@ const ManagePemilikToko = () => {
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         title={
-          editingItem ? "Edit Pemilik Toko" : "Tambah Pemilik Toko Baru"
+          editingItem ? "Edit Pemilik Usaha" : "Tambah Pemilik Usaha Baru"
         }
         fields={activeFormFields}
         register={register}
@@ -356,7 +356,7 @@ const ManagePemilikToko = () => {
       <ShowModal<PemilikToko>
         isOpen={isViewModalOpen}
         onClose={handleCloseViewModal}
-        title="Detail Pemilik Toko"
+        title="Detail Pemilik Usaha"
         data={viewingItem}
         fields={displayFields}
       />
@@ -364,7 +364,7 @@ const ManagePemilikToko = () => {
         isOpen={isDeleteModalOpen}
         onClose={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
-        title="Hapus Pemilik Toko"
+        title="Hapus Pemilik Usaha"
         message={`Apakah Anda yakin ingin menghapus "${deletingItem?.nama}"? Aksi ini tidak dapat dibatalkan.`}
         isLoading={isSubmitting}
       />

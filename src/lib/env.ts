@@ -11,4 +11,14 @@ export const env = {
   apiUrl: getEnv("VITE_API_URL", "http://localhost:3000/api"),
   baseUrl: getEnv("VITE_API_BASE_URL", "http://localhost:3000/"),
   nodeEnv: getEnv("MODE", "development"),
+  googleClientId: getEnv("VITE_GOOGLE_CLIENT_ID", ""),
+};
+
+/**
+ * URL gambar: path unggahan digabung dengan baseUrl, URL eksternal (mis. data seed) dipakai apa adanya.
+ * Mengembalikan undefined bila path kosong sehingga SafeImage memakai gambar fallback.
+ */
+export const assetUrl = (path?: string | null) => {
+  if (!path || path === "null" || path === "undefined") return undefined;
+  return /^https?:\/\//i.test(path) ? path : env.baseUrl + path;
 };

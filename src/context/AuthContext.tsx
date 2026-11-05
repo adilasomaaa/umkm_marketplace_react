@@ -8,6 +8,7 @@ type AuthContextType = {
   isLoading: boolean;
   login: (token: string) => void;
   logout: () => void;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -39,21 +40,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const login = (token: string) => {
         localStorage.setItem("token", token);
+        setIsLoading(true); // tunggu /me selesai sebelum route guard memutuskan
         setToken(token);
+    };
+
+    const refreshUser = async () => {
+        const me = await authService.me();
+        setUser(me.data);
     };
 
     const logout = async () => {
         try {
             await authService.logout(); // panggil dulu endpoint (kalau ada)
         } finally {
-            localStorage.removeItem("access_token");
+            localStorage.removeItem("token");
             setUser(null);
             setToken(null);
         }
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
+        <AuthContext.Provider value={{ user, token, isLoading, login, logout, refreshUser }}>
         {children}
         </AuthContext.Provider>
     );

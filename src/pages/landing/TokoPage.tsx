@@ -14,7 +14,7 @@ import { ulasanService } from '@/services/UlasanService'
 import { Accordion, AccordionItem, Pagination } from '@heroui/react'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { env } from '@/lib/env'
+import { assetUrl } from '@/lib/env';
 import { ShoppingBag, MessageSquare, HelpCircle } from 'lucide-react'
 
 const TokoPage = () => {
@@ -268,7 +268,7 @@ const TokoPage = () => {
                                                                 {/* Side-Card for reviewed Product */}
                                                                 <div className="w-full md:w-52 shrink-0 flex flex-row md:flex-col gap-3 items-center md:items-start p-4 bg-default-50 rounded-2xl border border-default-100/60 shadow-inner text-left">
                                                                     <SafeImage
-                                                                        src={item.produk?.thumbnail ? env.baseUrl + item.produk.thumbnail : undefined}
+                                                                        src={item.produk?.thumbnail ? assetUrl(item.produk.thumbnail) : undefined}
                                                                         alt={item.produk?.nama_produk}
                                                                         className="w-14 h-14 md:w-full md:h-24 object-cover rounded-xl shadow-sm border border-white"
                                                                         fallbackType="produk"

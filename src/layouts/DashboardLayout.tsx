@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import { useLocalStorage } from "../context/LocalStorageContext";
 import Sidebar from "../components/Dashboard/Sidebar";
 import Header from "@/components/Dashboard/Header";
+import PasswordReminder from "@/components/Dashboard/PasswordReminder";
 
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useLocalStorage<boolean>("admin.sidebar.collapsed", false);
@@ -18,6 +19,7 @@ export default function AdminLayout() {
         <div className="flex-1 flex flex-col">
             <Header setOpenMobile={setOpenMobile} />
             <main className="p-4">
+                <PasswordReminder />
                 <Outlet />
             </main>
         </div>

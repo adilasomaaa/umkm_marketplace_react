@@ -1,18 +1,25 @@
-import { Badge, Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Input, Navbar, NavbarBrand, NavbarContent, NavbarItem, User } from '@heroui/react'
+import { Avatar as AvatarButton, Badge, Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Input, Navbar, NavbarBrand, NavbarContent, NavbarItem, User } from '@heroui/react'
 
 import Logo from '@/assets/logo2.png'
-import { Home, LogOut, SearchIcon, ShoppingCart } from 'lucide-react'
+import { Home, LogOut, Receipt, SearchIcon, ShoppingCart, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useCart } from '@/context/CartContext'
 import Avatar from '@/assets/avatar.jpg';
 import { useState } from 'react';
+import { getRole } from '@/lib/rbac';
 
 const NavbarComponent = () => {
   const {user, logout} = useAuth()
   const { cartCount } = useCart()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
+  const isCustomer = getRole(user) === 'customer'
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/')
+  }
 
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && searchQuery.trim()) {
@@ -47,25 +54,55 @@ const NavbarComponent = () => {
         />
       </NavbarContent>
       <NavbarContent justify="end">
-        <NavbarItem>
-          <Button
-            as={Link}
-            to="/keranjang"
-            isIconOnly
-            variant="light"
-            aria-label="Keranjang Belanja"
-            className="relative"
-          >
-            {cartCount > 0 ? (
-              <Badge content={cartCount} color="danger" size="sm" shape="circle" className="border-none font-bold text-[10px]">
-                <ShoppingCart className="w-5 h-5 text-success-600" />
-              </Badge>
-            ) : (
-              <ShoppingCart className="w-5 h-5 text-success-600" />
-            )}
-          </Button>
-        </NavbarItem>
-        {user ? (
+        {isCustomer && user ? (
+          <>
+            <NavbarItem>
+              <Button as={Link} to="/keranjang" isIconOnly variant="light" aria-label="Keranjang Belanja">
+                {cartCount > 0 ? (
+                  <Badge content={cartCount} color="danger" size="sm" shape="circle" className="border-none font-bold text-[10px]">
+                    <ShoppingCart className="w-5 h-5 text-success-600" />
+                  </Badge>
+                ) : (
+                  <ShoppingCart className="w-5 h-5 text-success-600" />
+                )}
+              </Button>
+            </NavbarItem>
+            <NavbarItem>
+              <Button as={Link} to="/pesanan" isIconOnly variant="light" aria-label="Pesanan Saya">
+                <Receipt className="w-5 h-5 text-success-600" />
+              </Button>
+            </NavbarItem>
+            <Dropdown placement="bottom-end">
+              <DropdownTrigger>
+                <AvatarButton
+                  as="button"
+                  size="sm"
+                  src={user.photo ?? undefined}
+                  name={user.username}
+                  imgProps={{ referrerPolicy: 'no-referrer' }}
+                  className="transition-transform"
+                  isBordered
+                  color="success"
+                />
+              </DropdownTrigger>
+              <DropdownMenu aria-label="Menu akun">
+                <DropdownItem key="profile" isReadOnly className="h-14 gap-2 cursor-default">
+                  <p className="font-semibold">{user.username}</p>
+                  <p className="text-xs text-default-500">{user.email}</p>
+                </DropdownItem>
+                <DropdownItem key="profil" startContent={<UserRound className="w-4 h-4" />} onPress={() => navigate('/profil')}>
+                  Profil Saya
+                </DropdownItem>
+                <DropdownItem key="pesanan" startContent={<Receipt className="w-4 h-4" />} onPress={() => navigate('/pesanan')}>
+                  Pesanan Saya
+                </DropdownItem>
+                <DropdownItem key="logout" color="danger" startContent={<LogOut className="w-4 h-4" />} onPress={handleLogout}>
+                  Keluar
+                </DropdownItem>
+              </DropdownMenu>
+            </Dropdown>
+          </>
+        ) : user ? (
           <Dropdown>
             <DropdownTrigger>
                 <User
@@ -100,11 +137,12 @@ const NavbarComponent = () => {
         ) : (
           <>
             <NavbarItem className="hidden lg:flex">
-              <Link to="/login" className='text-gray-600'>Login</Link>
+              <Link to="/login" className='text-gray-600 text-sm'>Login Penjual</Link>
             </NavbarItem>
+            
             <NavbarItem>
-              <Button as={Link} color="primary" to="/register" variant="flat">
-                Sign Up
+              <Button as={Link} color="success" className="text-white font-semibold" to="/masuk">
+                Masuk
               </Button>
             </NavbarItem>
           </>

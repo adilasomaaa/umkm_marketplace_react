@@ -1,4 +1,4 @@
-import { env } from '@/lib/env';
+import { assetUrl } from '@/lib/env';
 import { currency_format } from '@/lib/number_format';
 import type { Produk } from '@/models'
 import { Card, CardBody, CardFooter } from '@heroui/react'
@@ -50,7 +50,7 @@ const ProdukCard = ({ item, index }: ProdukCardProps) => {
                     alt={item.nama_produk}
                     className="w-full object-cover h-[150px] group-hover:scale-105 transition-transform duration-500"
                     radius="none"
-                    src={env.baseUrl + item.thumbnail}
+                    src={assetUrl(item.thumbnail)}
                     width="100%"
                     fallbackType="produk"
                 />
@@ -65,7 +65,7 @@ const ProdukCard = ({ item, index }: ProdukCardProps) => {
             
             {/* Toko Info */}
             <div className='flex items-center gap-1.5 w-full text-xs text-default-500 font-medium'>
-                <SafeImage alt={item.toko.nama_toko} className="w-4 h-4 rounded-full border border-default-200" src={env.baseUrl + item.toko.logo} fallbackType="toko"></SafeImage>
+                <SafeImage alt={item.toko.nama_toko} className="w-4 h-4 rounded-full border border-default-200" src={assetUrl(item.toko.logo)} fallbackType="toko"></SafeImage>
                 <Link to={`/${item.toko.slug}`} className="hover:underline line-clamp-1 hover:text-primary-500">
                     {item.toko.nama_toko}
                 </Link>

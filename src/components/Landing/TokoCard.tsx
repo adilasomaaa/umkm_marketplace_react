@@ -1,4 +1,4 @@
-import { env } from '@/lib/env'
+import { assetUrl } from '@/lib/env';
 import type { Toko } from '@/models'
 import { Button, Card, Chip } from '@heroui/react'
 import { MessageCircleMore, Star, Store } from 'lucide-react'
@@ -22,7 +22,7 @@ const TokoCard = ({ item, isCtaButton = true }: TokoCardProps) => {
                         <SafeImage
                             alt={item.nama_toko}
                             radius="none"
-                            src={env.baseUrl + item.logo}
+                            src={assetUrl(item.logo)}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             fallbackType="toko"
                         />

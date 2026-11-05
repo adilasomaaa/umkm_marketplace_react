@@ -4,15 +4,19 @@ import DrawerUlasan from '@/components/Landing/DrawerUlasan';
 import NotFound from '@/components/Landing/NotFound';
 import ShareButtons from '@/components/Landing/ShareButton';
 import TokoCard from '@/components/Landing/TokoCard';
-import { env } from '@/lib/env';
+import { assetUrl } from '@/lib/env';
 import { currency_format } from '@/lib/number_format';
 import type { Produk, Toko } from '@/models';
 import { produkService } from '@/services/ProdukService';
 import { tokoService } from '@/services/TokoService';
-import { Button, Chip, Divider, useDisclosure } from '@heroui/react';
+import { Button, Chip, Divider, addToast, useDisclosure } from '@heroui/react';
 import { MessageSquareText, ShoppingCart, Star, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import { getRole } from '@/lib/rbac';
+import { bukaWhatsapp } from '@/lib/pesanan';
+import { pesananService } from '@/services/PesananService';
 import SafeImage from '@/components/SafeImage';
 import { useCart } from '@/context/CartContext';
 
@@ -23,7 +27,11 @@ const ProdukPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const { addToCart } = useCart();
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
     const [isAddingToCart, setIsAddingToCart] = useState(false);
+    const [isBuying, setIsBuying] = useState(false);
 
     const fetchProduk = useCallback(async (slug: string) => {
         setIsLoading(true);
@@ -51,11 +59,54 @@ const ProdukPage = () => {
         }
     }, [])
 
+    // Pastikan yang menekan tombol adalah customer; kembalikan false bila harus berhenti.
+    const ensureCustomer = () => {
+        if (!user) {
+            navigate(`/masuk?redirect=${encodeURIComponent(location.pathname)}`);
+            return false;
+        }
+        if (getRole(user) !== 'customer') {
+            addToast({ title: 'Fitur ini hanya untuk akun pembeli', color: 'warning' });
+            return false;
+        }
+        return true;
+    };
+
+    const handleBeliLangsung = async () => {
+        if (!produk || !ensureCustomer()) return;
+        if (!user?.nomor_hp) {
+            addToast({
+                title: 'Nomor HP belum diisi',
+                description: 'Lengkapi nomor HP di profil agar toko dapat mengonfirmasi pesanan.',
+                color: 'warning',
+            });
+            navigate(`/profil?redirect=${encodeURIComponent(location.pathname)}`);
+            return;
+        }
+
+        const waWindow = window.open('', '_blank');
+        setIsBuying(true);
+        try {
+            const pesanan = await pesananService.beliLangsung({ produkId: produk.id, quantiti: 1 });
+            bukaWhatsapp(waWindow, pesanan);
+            navigate(`/pesanan/${pesanan.kode}`);
+        } catch (error) {
+            waWindow?.close();
+            addToast({
+                title: 'Gagal membuat pesanan',
+                description: error instanceof Error ? error.message : undefined,
+                color: 'danger',
+            });
+        } finally {
+            setIsBuying(false);
+        }
+    };
+
     const handleAddToCart = async () => {
-        if (!produk || !toko) return;
+        if (!produk || !toko || !ensureCustomer()) return;
         setIsAddingToCart(true);
         try {
-            await addToCart(toko.id, produk.id, 1);
+            await addToCart(produk.id, 1);
         } catch (error) {
             console.error('Gagal menambahkan ke keranjang:', error);
         } finally {
@@ -130,7 +181,7 @@ const ProdukPage = () => {
                             isZoomed 
                             alt={produk?.nama_produk}
                             className="w-full object-cover rounded-2xl max-h-[420px]" 
-                            src={produk?.thumbnail ? env.baseUrl + produk.thumbnail : undefined}
+                            src={produk?.thumbnail ? assetUrl(produk.thumbnail) : undefined}
                             width="100%"
                             fallbackType="produk"
                         />
@@ -224,15 +275,15 @@ const ProdukPage = () => {
                         {/* CTA Action Buttons */}
                         <div className="flex flex-col gap-3 mt-2">
                             <div className="flex flex-col sm:flex-row gap-4">
-                                <a href={'https://wa.me/' + produk?.toko.nomor_hp} target='_blank' className='w-full'>
-                                    <Button 
-                                        variant="solid" 
-                                        className='w-full font-bold text-sm bg-gradient-to-r from-success-600 to-emerald-600 hover:from-success-700 hover:to-emerald-700 text-white shadow-md shadow-success-500/20 py-6' 
-                                        radius="lg"
-                                    >
-                                        <ShoppingCart className="w-5 h-5 mr-1" /> Hubungi WA & Beli
-                                    </Button>
-                                </a>
+                                <Button 
+                                    variant="solid" 
+                                    onPress={handleBeliLangsung}
+                                    isLoading={isBuying}
+                                    className='w-full font-bold text-sm bg-gradient-to-r from-success-600 to-emerald-600 hover:from-success-700 hover:to-emerald-700 text-white shadow-md shadow-success-500/20 py-6' 
+                                    radius="lg"
+                                >
+                                    <ShoppingCart className="w-5 h-5 mr-1" /> Hubungi WA & Beli
+                                </Button>
                                 <Button 
                                     variant="bordered" 
                                     color="success"

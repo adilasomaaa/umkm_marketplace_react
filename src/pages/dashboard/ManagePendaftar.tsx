@@ -1,194 +1,152 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import DashboardBreadcrumbs from "@/components/Dashboard/Breadcrumbs";
-import {
-  type SortDescriptor,
-  type Selection,
-  Chip,
-} from "@heroui/react";
-import DataTable, {
-  type Column,
-  type FilterConfig,
-} from "@/components/Dashboard/DataTable";
-import type {
-  Pendaftar,
-  PendaftarUpdatePayload
-} from "@/models";
+import { type SortDescriptor, type Selection, Avatar, Button, Chip, Tooltip } from "@heroui/react";
+import { ArrowRight, Eye, Trash2 } from "lucide-react";
+import DataTable, { type Column, type FilterConfig } from "@/components/Dashboard/DataTable";
+import type { Pendaftar } from "@/models";
 import { pendaftarService } from "@/services/PendaftarService";
-import type { DisplayFieldConfig, FormFieldConfig } from "@/types";
-import InputModal from "@/components/Dashboard/InputModal";
-import ShowModal from "@/components/Dashboard/ShowModal";
 import DeleteModal from "@/components/Dashboard/DeleteModal";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { pendaftarUpdateSchema, type PendaftarUpdateSchema } from "@/schemas/PendaftarSchema";
+import PendaftarReviewDrawer from "@/components/Dashboard/Pendaftar/PendaftarReviewDrawer";
+import PendaftarDecisionModal from "@/components/Dashboard/Pendaftar/PendaftarDecisionModal";
+import { STATUS_META, formatTanggal, inisial } from "@/components/Dashboard/Pendaftar/pendaftarMeta";
 
-const getFormFields = (_mode: "create" | "update"): FormFieldConfig[] => {
-  const allFields = {
-    status: {
-      key: "status",
-      label: "Status",
-      type: "select",
-      placeholder: "Pilih status...",
-      options: [
-        { label: "menunggu", value: "menunggu" },
-        { label: "diterima", value: "diterima" },
-        { label: "ditolak", value: "ditolak" },
-      ],
-    },
-  } as const;
-
-  return [allFields.status];
-};
-
-const pendaftarColumns: Column<Pendaftar>[] = [
-  { name: "NIB", uid: "nib", sortable: true, defaultVisible: true },
-  { name: "Nama Pemilik", uid: "nama_pemilik", sortable: true, defaultVisible: true },
-  { name: "Nama Toko", uid: "nama_toko", sortable: true, defaultVisible: true },
-  { name: "Email", uid: "email", sortable: true, defaultVisible: false },
-  { name: "Status", uid: "status", sortable: true, defaultVisible: true },
-  { name: "Dibuat", uid: "createdAt", sortable: true, defaultVisible: true, renderCell: (item: Pendaftar) => {
-    return new Date(item.createdAt).toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    })
-  }},
-  { name: "ACTIONS", uid: "actions", defaultVisible: true },
-];
+type StatusKey = Pendaftar["status"];
+const STATUS_KEYS: StatusKey[] = ["menunggu", "diterima", "ditolak"];
 
 const ManagePendaftar = () => {
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [deletingItem, setDeletingItem] = useState<Pendaftar | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<Pendaftar | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [items, setItems] = useState<Pendaftar[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [paginationInfo, setPaginationInfo] = useState({
-    page: 1,
-    limit: 10,
-    totalData: 0,
-    totalPages: 1,
-  });
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [viewingItem, setViewingItem] = useState<Pendaftar | null>(null);
-
-  const handleOpenDeleteModal = (item: Pendaftar) => {
-    setDeletingItem(item);
-    setIsDeleteModalOpen(true);
-  };
-
-  const handleCloseDeleteModal = () => {
-    setIsDeleteModalOpen(false);
-    setDeletingItem(null);
-  };
-
-  const handleOpenEditModal = (item: Pendaftar) => {
-    setEditingItem(item);
-    setIsModalOpen(true);
-  };
-
-
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditingItem(null);
-  };
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-    setValue,
-    watch,
-  } = useForm<PendaftarUpdateSchema>({
-    resolver: zodResolver(pendaftarUpdateSchema),
-    mode: 'onChange',
+  const [paginationInfo, setPaginationInfo] = useState({ page: 1, limit: 10, totalData: 0, totalPages: 1 });
+  const [counts, setCounts] = useState<Record<StatusKey, number | null>>({
+    menunggu: null,
+    diterima: null,
+    ditolak: null,
   });
 
-  useEffect(() => {
-    if (editingItem) {
-      reset({
-        status: editingItem.status as "menunggu" | "diterima" | "ditolak",
-      });
-    } 
-  }, [editingItem, reset]);
+  const [reviewItem, setReviewItem] = useState<Pendaftar | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [decision, setDecision] = useState<"terima" | "tolak" | null>(null);
+  const [deletingItem, setDeletingItem] = useState<Pendaftar | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const displayFields: DisplayFieldConfig<Pendaftar>[] = [
-    { key: "nama_pemilik", label: "Nama Pemilik" },
-    { key: "nama_toko", label: "Nama Toko" },
-    { key: "nib", label: "Nomor Induk Berusaha" },
-    { key: "email", label: "Email" },
+  const [params] = useSearchParams();
+  const [filterValue, setFilterValue] = useState(params.get("search") ?? "");
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({ column: "createdAt", direction: "descending" });
+  const [filterState, setFilterState] = useState<Record<string, Selection | string>>({});
+
+  const openReview = useCallback((item: Pendaftar) => {
+    setReviewItem(item);
+    setIsDrawerOpen(true);
+  }, []);
+
+  // useMemo: tanpa ini tabel dibangun ulang setiap kali drawer/modal dibuka atau ditutup.
+  const columns = useMemo<Column<Pendaftar>[]>(() => [
     {
-      key: "status",
-      label: "Status",
-      render: (item: Pendaftar) => {
-        const status = item.status;
-        const statusColorMap: Record<string, "success" | "warning" | "danger"> =
-          {
-            diterima: "success",
-            menunggu: "warning",
-            ditolak: "danger"
-          };
+      name: "Toko",
+      uid: "nama_toko",
+      sortable: true,
+      defaultVisible: true,
+      renderCell: (item) => (
+        <div className="flex items-center gap-3">
+          <Avatar name={inisial(item.nama_toko)} size="sm" className="shrink-0 bg-primary-100 font-semibold text-primary" />
+          <div className="min-w-0">
+            <p className="truncate font-medium">{item.nama_toko}</p>
+            <p className="font-mono text-xs text-default-400">NIB {item.nib}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      name: "Pemilik",
+      uid: "nama_pemilik",
+      sortable: true,
+      defaultVisible: true,
+      renderCell: (item) => (
+        <div className="min-w-0">
+          <p className="truncate">{item.nama_pemilik}</p>
+          <p className="truncate text-xs text-default-400">{item.email}</p>
+        </div>
+      ),
+    },
+    {
+      name: "Status",
+      uid: "status",
+      sortable: true,
+      defaultVisible: true,
+      renderCell: (item) => {
+        const meta = STATUS_META[item.status];
+        const Icon = meta.icon;
         return (
-          <Chip
-            color={statusColorMap[status] || "default"}
-            size="sm"
-            variant="flat"
-          >
-            {status}
+          <Chip color={meta.color} variant="flat" size="sm" startContent={<Icon className="ml-1 h-3.5 w-3.5" />}>
+            {meta.label}
           </Chip>
         );
       },
     },
     {
-      key: "createdAt",
-      label: "Dibuat",
-      render: (item: Pendaftar) =>
-        new Date(item.createdAt).toLocaleDateString("id-ID", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        }),
-    }
-  ];
+      name: "Tanggal Daftar",
+      uid: "createdAt",
+      sortable: true,
+      defaultVisible: true,
+      renderCell: (item) => <span className="text-default-500">{formatTanggal(item.createdAt)}</span>,
+    },
+    {
+      name: "AKSI",
+      uid: "actions",
+      defaultVisible: true,
+      renderCell: (item) => (
+        <div className="flex items-center justify-end gap-1">
+          {item.status === "menunggu" ? (
+            <Button
+              size="sm"
+              color="primary"
+              variant="shadow"
+              className="font-medium"
+              endContent={<ArrowRight className="h-3.5 w-3.5" />}
+              onPress={() => openReview(item)}
+            >
+              Tinjau
+            </Button>
+          ) : (
+            <Button size="sm" variant="flat" startContent={<Eye className="h-3.5 w-3.5" />} onPress={() => openReview(item)}>
+              Detail
+            </Button>
+          )}
+          <Tooltip content="Hapus" color="danger">
+            <Button isIconOnly size="sm" variant="light" onPress={() => setDeletingItem(item)} aria-label="Hapus">
+              <Trash2 className="h-4 w-4 text-default-400" />
+            </Button>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ], [openReview]);
 
-  const handleOpenViewModal = (item: Pendaftar) => {
-    setViewingItem(item);
-    setIsViewModalOpen(true);
-  };
-
-  const handleCloseViewModal = () => {
-    setIsViewModalOpen(false);
-    setViewingItem(null);
-  };
-
-  const formMode = editingItem ? "update" : "create";
-  const activeFormFields = getFormFields(formMode);
-
-  const [filterValue, setFilterValue] = useState("");
-  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: "name",
-    direction: "ascending",
-  });
-  const [filterState, setFilterState] = useState<
-    Record<string, Selection | string>
-  >({});
-
-  const filterConfig: FilterConfig[] = [
+  const filterConfig = useMemo<FilterConfig[]>(() => [
     {
       key: "status",
       label: "Status",
       type: "dropdown",
       selectionMode: "multiple",
-      options: [
-        { name: "Menunggu", uid: "menunggu" },
-        { name: "Diterima", uid: "diterima" },
-        { name: "Ditolak", uid: "ditolak" },
-      ],
+      options: STATUS_KEYS.map((k) => ({ name: STATUS_META[k].label, uid: k })),
     },
-  ];
+  ], []);
+
+  const fetchCounts = useCallback(async () => {
+    try {
+      const results = await Promise.all(
+        STATUS_KEYS.map((status) => pendaftarService.index({ page: 1, limit: 1, status })),
+      );
+      setCounts({
+        menunggu: results[0].meta.totalData,
+        diterima: results[1].meta.totalData,
+        ditolak: results[2].meta.totalData,
+      });
+    } catch (error) {
+      console.error("Gagal mengambil ringkasan:", error);
+    }
+  }, []);
 
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
@@ -201,7 +159,7 @@ const ManagePendaftar = () => {
         page: paginationInfo.page,
         limit: paginationInfo.limit,
         search: filterValue || undefined,
-        status: statusValue || undefined,
+        status: statusValue,
       });
       setItems(response.data);
       setPaginationInfo(response.meta || { page: 1, limit: 10, totalData: 0, totalPages: 1 });
@@ -213,27 +171,33 @@ const ManagePendaftar = () => {
   }, [paginationInfo.page, paginationInfo.limit, filterValue, filterState]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchItems();
-    }, 500);
-    return () => {
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(fetchItems, 500);
+    return () => clearTimeout(timer);
   }, [fetchItems]);
 
-  const onSubmit = async (formData: Record<string, any>) => {
+  useEffect(() => {
+    fetchCounts();
+  }, [fetchCounts]);
+
+  const refresh = () => Promise.all([fetchItems(), fetchCounts()]);
+
+  const selectStatus = (status: StatusKey) => {
+    const current = filterState.status;
+    const isOnly = current instanceof Set && current.size === 1 && current.has(status);
+    setFilterState((prev) => ({ ...prev, status: isOnly ? new Set() : new Set([status]) }));
+    setPaginationInfo((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const submitDecision = async (payload: { status: "diterima" } | { status: "ditolak"; catatan: string }) => {
+    if (!reviewItem) return;
     setIsSubmitting(true);
     try {
-      if (editingItem) {
-        await pendaftarService.update(
-          Number(editingItem.id),
-          formData as PendaftarUpdatePayload
-        );
-      }
-      handleCloseModal();
-      await fetchItems();
+      await pendaftarService.update(reviewItem.id, payload);
+      setDecision(null);
+      setIsDrawerOpen(false);
+      await refresh();
     } catch (error) {
-      console.error("Gagal menyimpan data:", error);
+      console.error("Gagal memproses pendaftar:", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -244,8 +208,8 @@ const ManagePendaftar = () => {
     setIsSubmitting(true);
     try {
       await pendaftarService.delete(deletingItem.id);
-      handleCloseDeleteModal();
-      await fetchItems();
+      setDeletingItem(null);
+      await refresh();
     } catch (error) {
       console.error("Gagal menghapus:", error);
     } finally {
@@ -253,14 +217,57 @@ const ManagePendaftar = () => {
     }
   };
 
+  const activeStatus =
+    filterState.status instanceof Set && filterState.status.size === 1
+      ? (Array.from(filterState.status)[0] as StatusKey)
+      : null;
+
   return (
     <div>
       <DashboardBreadcrumbs />
-      <h1 className="text-2xl font-semibold my-4">Kelola Pendaftar</h1>
+      <div className="my-4">
+        <h1 className="text-2xl font-semibold">Verifikasi Pendaftar</h1>
+        <p className="text-sm text-default-500">
+          Tinjau pendaftaran toko baru, lalu setujui atau tolak dengan catatan.
+        </p>
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {STATUS_KEYS.map((status) => {
+          const meta = STATUS_META[status];
+          const Icon = meta.icon;
+          const isActive = activeStatus === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => selectStatus(status)}
+              className={`group relative overflow-hidden rounded-2xl border bg-content1 p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+                isActive ? "border-primary shadow-md ring-2 ring-primary/20" : "border-default-200"
+              }`}
+            >
+              <div className={`absolute inset-x-0 top-0 h-1 ${meta.dot}`} />
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm text-default-500">{meta.label}</p>
+                  <p className="mt-2 text-3xl font-semibold tabular-nums">{counts[status] ?? "–"}</p>
+                </div>
+                <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${meta.soft}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-default-400 group-hover:text-default-500">
+                {isActive ? "Klik lagi untuk menampilkan semua" : "Klik untuk memfilter"}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
       <DataTable
         data={items}
         isLoading={isLoading}
-        columns={pendaftarColumns}
+        columns={columns}
         paginationInfo={paginationInfo}
         setPaginationInfo={setPaginationInfo}
         filterValue={filterValue}
@@ -270,34 +277,28 @@ const ManagePendaftar = () => {
         setFilterState={setFilterState}
         sortDescriptor={sortDescriptor}
         setSortDescriptor={setSortDescriptor}
-        onEditItem={handleOpenEditModal}
-        onViewItem={handleOpenViewModal}
-        onDeleteItem={handleOpenDeleteModal}
       />
-      <InputModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        title={
-          editingItem ? "Edit Pendaftar" : "Tambah Pendaftar Baru"
-        }
-        fields={activeFormFields}
-        register={register}
-        onSubmit={handleSubmit(onSubmit)}
-        errors={errors}
-        setValue={setValue}
-        watch={watch}
+
+      <PendaftarReviewDrawer
+        item={reviewItem}
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        onApprove={() => setDecision("terima")}
+        onReject={() => setDecision("tolak")}
+      />
+
+      <PendaftarDecisionModal
+        mode={decision}
+        item={reviewItem}
         isLoading={isSubmitting}
+        onClose={() => setDecision(null)}
+        onApprove={() => submitDecision({ status: "diterima" })}
+        onReject={(catatan) => submitDecision({ status: "ditolak", catatan })}
       />
-      <ShowModal<Pendaftar>
-        isOpen={isViewModalOpen}
-        onClose={handleCloseViewModal}
-        title="Detail Pendaftar"
-        data={viewingItem}
-        fields={displayFields}
-      />
+
       <DeleteModal
-        isOpen={isDeleteModalOpen}
-        onClose={handleCloseDeleteModal}
+        isOpen={!!deletingItem}
+        onClose={() => setDeletingItem(null)}
         onConfirm={handleConfirmDelete}
         title="Hapus Pendaftar"
         message={`Apakah Anda yakin ingin menghapus "${deletingItem?.nama_toko}"? Aksi ini tidak dapat dibatalkan.`}

@@ -9,8 +9,12 @@ export const pendaftarSchema = z.object({
 
 export type PendaftarSchema = z.infer<typeof pendaftarSchema>;
 
-export const pendaftarUpdateSchema = z.object({
-  status: z.enum(["menunggu", "ditolak", "diterima"]),
+export const penolakanSchema = z.object({
+  catatan: z
+    .string()
+    .trim()
+    .min(10, "Catatan penolakan minimal 10 karakter")
+    .max(1000, "Catatan penolakan maksimal 1000 karakter"),
 });
 
-export type PendaftarUpdateSchema = z.infer<typeof pendaftarUpdateSchema>;
+export type PenolakanSchema = z.infer<typeof penolakanSchema>;

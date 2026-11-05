@@ -4,7 +4,7 @@ import { dashboardService } from '@/services/DashboardService'
 import { useEffect, useState } from 'react'
 import Loading from './Loading'
 import StatisticCard from './StatisticCard'
-import { Store, MessageSquare, UserCheck, ShoppingBag, MapPin, Users } from 'lucide-react'
+import { Store, MessageSquare, UserCheck, ShoppingBag, Receipt, Users } from 'lucide-react'
 
 const StatisticSection = () => {
     const auth = useAuth()
@@ -80,9 +80,9 @@ const StatisticSection = () => {
             :
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 my-4 gap-6">
                 <StatisticCard 
-                    title="Total Cabang" 
-                    total={itemClient.data.totalCabang} 
-                    icon={<MapPin className="w-6 h-6" />} 
+                    title="Total Pesanan" 
+                    total={itemClient.data.totalPesanan} 
+                    icon={<Receipt className="w-6 h-6" />} 
                     color="success" 
                     key={1}
                 />

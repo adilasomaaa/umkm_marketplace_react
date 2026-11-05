@@ -3,6 +3,7 @@ import DashboardBreadcrumbs from "@/components/Dashboard/Breadcrumbs";
 import {
   type SortDescriptor,
   type Selection,
+  Alert,
   Chip,
 } from "@heroui/react";
 import DataTable, {
@@ -96,6 +97,23 @@ const ManagePersonil = () => {
   const [viewingItem, setViewingItem] = useState<PemilikToko | null>(null);
 
   const { user } = useAuth();
+  // Jumlah seluruh personil toko (tanpa filter/pencarian) untuk aturan personil terakhir.
+  const [totalPersonil, setTotalPersonil] = useState<number | null>(null);
+  const isPersonilTunggal = totalPersonil !== null && totalPersonil <= 1;
+
+  const fetchTotalPersonil = useCallback(async () => {
+    if (!user?.toko?.id) return;
+    try {
+      const response = await pemilikTokoService.index({ tokoId: user.toko.id, page: 1, limit: 1 });
+      setTotalPersonil(response.meta?.totalData ?? 0);
+    } catch (error) {
+      console.error("Gagal menghitung personil:", error);
+    }
+  }, [user?.toko?.id]);
+
+  useEffect(() => {
+    fetchTotalPersonil();
+  }, [fetchTotalPersonil]);
 
   const handleOpenDeleteModal = (item: PemilikToko) => {
     setDeletingItem(item);
@@ -275,7 +293,7 @@ const ManagePersonil = () => {
             await pemilikTokoService.create(payload as PemilikTokoCreatePayload);
         }
         handleCloseModal();
-        await fetchItems();
+        await Promise.all([fetchItems(), fetchTotalPersonil()]);
     } catch (error) {
       console.error("Gagal menyimpan data:", error);
     } finally {
@@ -289,7 +307,7 @@ const ManagePersonil = () => {
     try {
       await pemilikTokoService.delete(deletingItem.id);
       handleCloseDeleteModal();
-      await fetchItems();
+      await Promise.all([fetchItems(), fetchTotalPersonil()]);
     } catch (error) {
       console.error("Gagal menghapus:", error);
     } finally {
@@ -301,6 +319,15 @@ const ManagePersonil = () => {
     <div>
       <DashboardBreadcrumbs />
       <h1 className="text-2xl font-semibold my-4">Kelola Personil Toko</h1>
+      {isPersonilTunggal && (
+        <Alert
+          className="mb-4"
+          color="primary"
+          variant="faded"
+          title="Toko ini baru memiliki satu personil"
+          description="Personil terakhir tidak dapat diubah atau dihapus agar toko tetap memiliki pengelola. Tambahkan personil lain terlebih dahulu."
+        />
+      )}
       <DataTable
         data={items}
         isLoading={isLoading}
@@ -315,15 +342,15 @@ const ManagePersonil = () => {
         sortDescriptor={sortDescriptor}
         setSortDescriptor={setSortDescriptor}
         onAddNew={handleOpenCreateModal}
-        onEditItem={handleOpenEditModal}
+        onEditItem={isPersonilTunggal ? undefined : handleOpenEditModal}
         onViewItem={handleOpenViewModal}
-        onDeleteItem={handleOpenDeleteModal}
+        onDeleteItem={isPersonilTunggal ? undefined : handleOpenDeleteModal}
       />
       <InputModal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         title={
-          editingItem ? "Edit Pemilik Toko" : "Tambah Pemilik Toko Baru"
+          editingItem ? "Edit Pemilik Usaha" : "Tambah Pemilik Usaha Baru"
         }
         fields={activeFormFields}
         register={register}
@@ -336,7 +363,7 @@ const ManagePersonil = () => {
       <ShowModal<PemilikToko>
         isOpen={isViewModalOpen}
         onClose={handleCloseViewModal}
-        title="Detail Pemilik Toko"
+        title="Detail Pemilik Usaha"
         data={viewingItem}
         fields={displayFields}
       />
@@ -344,7 +371,7 @@ const ManagePersonil = () => {
         isOpen={isDeleteModalOpen}
         onClose={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
-        title="Hapus Pemilik Toko"
+        title="Hapus Pemilik Usaha"
         message={`Apakah Anda yakin ingin menghapus "${deletingItem?.nama}"? Aksi ini tidak dapat dibatalkan.`}
         isLoading={isSubmitting}
       />

@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { LayoutDashboard, Users, Settings, Home, TagIcon, Split, FolderOpen, CircleQuestionMark, CircleFadingPlus, Store, ClipboardList } from "lucide-react";
+import { LayoutDashboard, Users, Settings, Home, TagIcon, Split, FolderOpen, CircleQuestionMark, CircleFadingPlus, Store, ClipboardList, Receipt, UserRound } from "lucide-react";
 
 export type Role = "admin" | "client" | string;
 
@@ -30,12 +30,13 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       { key: "registrasi", label: "Registrasi", to: "/dashboard/manage-register", icon: <ClipboardList className="h-4 w-4" /> },
       { key: "toko", label: "Toko", to: "/dashboard/manage-shop", icon: <Store className="h-4 w-4" /> },
-      { key: "pemilik_toko", label: "Pemilik Toko", to: "/dashboard/manage-owners", icon: <Users className="h-4 w-4" /> },
+      { key: "pemilik_toko", label: "Pemilik Usaha", to: "/dashboard/manage-owners", icon: <Users className="h-4 w-4" /> },
       { key: "kategori", label: "Kategori", to: "/dashboard/manage-categories", icon: <TagIcon className="h-4 w-4" /> },
     ],
     roles: ["admin"],
   },
   { key: "home",    label: "Overview", to: "/dashboard/manage-my-shop", icon: <Home className="h-4 w-4" />, exact: true, roles: ["client"] },
+  { key: "pesanan", label: "Pesanan", to: "/dashboard/manage-orders", icon: <Receipt className="h-4 w-4" />, roles: ["client"] },
   {
     key: "shop",
     label: "Toko",
@@ -49,6 +50,7 @@ export const NAV_ITEMS: NavItem[] = [
     ],
     roles: ["client"],
   },
+  { key: "pesanan-admin", label: "Pesanan", to: "/dashboard/manage-all-orders", icon: <Receipt className="h-4 w-4" />, roles: ["admin"] },
   {
     key: "management",
     label: "Pengguna",
@@ -69,7 +71,8 @@ export const NAV_ITEMS: NavItem[] = [
     ],
     roles: ["client"]
   },
-  { key: "settings",label: "Settings", to: "/settings",  icon: <Settings className="h-4 w-4" /> },
+  { key: "settings",label: "Settings", to: "/settings",  icon: <Settings className="h-4 w-4" />, roles: ["admin"] },
+  { key: "profile", label: "Profil", to: "/dashboard/profile", icon: <UserRound className="h-4 w-4" />, roles: ["client"] },
 ];
 
 export function filterByRole(items: NavItem[], role?: Role | null) {

@@ -16,6 +16,36 @@ export const authService = {
         })
     },
 
+    async loginGoogle(credential: string) {
+        const res = await http<{ data: AuthResponse }>("auth/google", {
+            method: "POST",
+            auth: false,
+            body: { credential },
+        });
+        return res.data;
+    },
+
+    updateProfil(payload: { nomor_hp: string }) {
+        return http<{ success: boolean }>("auth/profil", {
+            method: "PATCH",
+            body: payload,
+        });
+    },
+
+    updateAkun(payload: { nama: string }) {
+        return http<{ success: boolean }>("auth/akun", {
+            method: "PATCH",
+            body: payload,
+        });
+    },
+
+    changePassword(payload: { currentPassword: string; newPassword: string }) {
+        return http<{ success: boolean }>("auth/password", {
+            method: "PATCH",
+            body: payload,
+        });
+    },
+
     async register(payload: RegisterPayload) {
         return await http<{ success: boolean }>("auth/register", {
             method: "POST",
@@ -62,7 +92,7 @@ export const authService = {
         } catch {
             // ignore error
         } finally {
-            localStorage.removeItem("access_token");
+            localStorage.removeItem("token");
         }
     },
 };

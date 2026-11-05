@@ -1,15 +1,18 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { currency_format } from '@/lib/number_format';
-import { Card, CardBody, Button, Divider } from '@heroui/react';
+import { useState } from 'react';
+import { Card, CardBody, Button, Divider, Textarea, addToast } from '@heroui/react';
 import { Store, MessageCircle, ArrowLeft, ClipboardList } from 'lucide-react';
 import SafeImage from '@/components/SafeImage';
-import { env } from '@/lib/env';
+import { assetUrl } from '@/lib/env';
+import { bukaWhatsapp } from '@/lib/pesanan';
+import { useAuth } from '@/context/AuthContext';
+import NomorHpAlert from '@/components/Landing/NomorHpAlert';
+import { pesananService } from '@/services/PesananService';
+import { useCart } from '@/context/CartContext';
 
 interface CartItem {
   id: number;
-  ipAdress: string;
-  tokenSession: string;
-  sessionExpired: string;
   tokoId: number;
   produkId: number;
   totalHarga: number;
@@ -31,6 +34,11 @@ const CheckoutPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { selectedItems } = (location.state as { selectedItems: CartItem[] }) || { selectedItems: [] };
+  const { fetchCartCount } = useCart();
+  const { user } = useAuth();
+  const hasNomorHp = !!user?.nomor_hp;
+  const [catatan, setCatatan] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (selectedItems.length === 0) {
     return (
@@ -60,33 +68,29 @@ const CheckoutPage = () => {
   const totalPrice = selectedItems.reduce((sum, item) => sum + item.totalHarga, 0);
   const totalQty = selectedItems.reduce((sum, item) => sum + item.quantiti, 0);
 
-  const formatPhoneNumber = (num: string) => {
-    let cleaned = num.replace(/\D/g, ''); // Remove all non-digits
-    if (cleaned.startsWith('0')) {
-      cleaned = '62' + cleaned.slice(1);
-    }
-    return cleaned;
-  };
-
-  const handleWhatsAppCheckout = () => {
+  const handleWhatsAppCheckout = async () => {
     if (!toko.nomor_hp) {
-      alert('Toko ini belum menambahkan nomor HP.');
+      addToast({ title: 'Toko ini belum menambahkan nomor HP.', color: 'danger' });
       return;
     }
 
-    const phone = formatPhoneNumber(toko.nomor_hp);
-    
-    // Format message
-    let message = `Halo *${toko.nama_toko}*,\nSaya ingin memesan produk berikut melalui InBiz:\n\n*Daftar Pesanan:*\n`;
-    selectedItems.forEach((item, index) => {
-      message += `${index + 1}. *${item.produk.nama_produk}* (x${item.quantiti}) - ${currency_format(item.totalHarga)}\n`;
-    });
-    message += `\n*Total Item:* ${totalQty}\n`;
-    message += `*Total Pembayaran:* *${currency_format(totalPrice)}*\n\nMohon segera diproses. Terima kasih!`;
-
-    const encodedText = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${phone}?text=${encodedText}`;
-    window.open(whatsappUrl, '_blank');
+    // Buka tab lebih dulu (sinkron dengan klik) agar tidak diblokir popup blocker.
+    const waWindow = window.open('', '_blank');
+    setIsSubmitting(true);
+    try {
+      const pesanan = await pesananService.create({
+        keranjangIds: selectedItems.map((item) => item.id),
+        catatan: catatan.trim() || undefined,
+      });
+      await fetchCartCount();
+      bukaWhatsapp(waWindow, pesanan);
+      navigate(`/pesanan/${pesanan.kode}`, { replace: true });
+    } catch (error) {
+      waWindow?.close();
+      addToast({ title: 'Gagal membuat pesanan', description: error instanceof Error ? error.message : undefined, color: 'danger' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -109,6 +113,8 @@ const CheckoutPage = () => {
           Checkout Pesanan
         </h1>
 
+        {!hasNomorHp && <NomorHpAlert />}
+
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Left Column: Details */}
           <div className="md:col-span-8 flex flex-col gap-6">
@@ -127,7 +133,7 @@ const CheckoutPage = () => {
                         <SafeImage
                           alt={item.produk.nama_produk}
                           className="w-full h-full object-cover"
-                          src={item.produk.thumbnail ? env.baseUrl + item.produk.thumbnail : undefined}
+                          src={assetUrl(item.produk.thumbnail)}
                           fallbackType="produk"
                         />
                       </div>
@@ -169,12 +175,25 @@ const CheckoutPage = () => {
 
               <Divider className="my-3" />
 
-              <div className="flex justify-between items-center mb-6">
+              <div className="flex justify-between items-center mb-4">
                 <span className="font-bold text-gray-800">Total Harga</span>
                 <span className="font-extrabold text-lg text-success-600">
                   {currency_format(totalPrice)}
                 </span>
               </div>
+
+              <Textarea
+                label="Catatan untuk toko (opsional)"
+                placeholder="Contoh: warna, ukuran, atau waktu pengambilan"
+                value={catatan}
+                onValueChange={setCatatan}
+                maxLength={1000}
+                className="mb-4"
+              />
+
+              <p className="text-xs text-default-500 mb-3">
+                Pesanan akan tersimpan di riwayat Anda, lalu WhatsApp toko dibuka untuk proses pembayaran.
+              </p>
 
               <Button
                 color="success"
@@ -182,8 +201,10 @@ const CheckoutPage = () => {
                 radius="lg"
                 endContent={<MessageCircle className="w-5 h-5" />}
                 onPress={handleWhatsAppCheckout}
+                isLoading={isSubmitting}
+                isDisabled={!hasNomorHp}
               >
-                Kirim via WhatsApp
+                Pesan via WhatsApp
               </Button>
             </Card>
           </div>

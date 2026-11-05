@@ -23,13 +23,14 @@ import { kategoriService } from "@/services/KategoriService";
 import { useForm } from "react-hook-form";
 import { tokoUpdateClientSchema, type TokoUpdateClientSchema } from "@/schemas/TokoSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { env } from "@/lib/env";
+import { assetUrl } from '@/lib/env';
 import Loading from "@/components/Dashboard/Loading";
 import { ulasanService } from "@/services/UlasanService";
 import UlasanCard from "@/components/Landing/UlasanCard";
 import { Link } from "react-router-dom";
 import { parseDate } from "@/lib/parse_date";
 import StatisticSection from "@/components/Dashboard/StatisticSection";
+import PesananOverview from "@/components/Dashboard/PesananOverview";
 
 const getFormFields = (_mode: "create" | "update", categories: Kategori[], initialData: TokoClient): FormFieldConfig[] => {
   const allFields = {
@@ -53,7 +54,7 @@ const getFormFields = (_mode: "create" | "update", categories: Kategori[], initi
       placeholder: "Pilih file logo (PNG, JPG)",
       maxSize: 5 * 1024 * 1024,
       allowedExtensions: ['.png', '.jpg', '.jpeg'],
-      previewUrl: env.baseUrl + initialData?.logo,
+      previewUrl: assetUrl(initialData?.logo),
     },
     deskripsi: { key: "deskripsi", label: "Deskripsi", type: "text", placeholder: "Masukkan deskripsi..." },
   } as const;
@@ -249,7 +250,7 @@ const ManageTokoClient = () => {
                 <SafeImage
                   alt={tokoSaya.nama_toko}
                   className="object-cover border-4 border-white bg-white shadow-md rounded-2xl w-24 h-24 sm:w-28 sm:h-28"
-                  src={tokoSaya.logo ? env.baseUrl + tokoSaya.logo : undefined}
+                  src={assetUrl(tokoSaya.logo)}
                   fallbackType="toko"
                 />
               </div>
@@ -370,6 +371,8 @@ const ManageTokoClient = () => {
               </div>
             </CardBody>
           </Card>
+
+          <PesananOverview />
         </div>
 
         {/* Right Column: Store Reviews */}

@@ -2,7 +2,6 @@ import { http } from "../lib/fetcher";
 import type {
   PaginatedUlasanResponse,
   Ulasan,
-  UlasanCreatePayload,
   UlasanUpdatePayload,
 } from "../models/ulasan";
 
@@ -20,14 +19,6 @@ export const ulasanService = {
       method: "GET",
       query: params,
       auth: false,
-    });
-  },
-
-  async create(payload: UlasanCreatePayload) {
-    return await http<{ data: Ulasan }>("ulasan", {
-      method: "POST",
-      auth: true,
-      body: payload,
     });
   },
 

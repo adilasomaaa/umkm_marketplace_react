@@ -3,7 +3,7 @@ import React from 'react'
 
 interface StatisticCardProps {
     title: string
-    total: number
+    total: number | string
     icon: React.ReactNode // icon is now required
     color?: 'success' | 'primary' | 'warning' | 'secondary' | 'danger'
     key?: number

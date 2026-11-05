@@ -21,7 +21,7 @@ import { produkSchema, type ProdukSchema } from "@/schemas/ProdukSchema";
 import ImageUploadField from "./ImageUploadField";
 import type { UploadFieldProps } from "./ImageUploadField";
 import type { Cabang, Kategori, Hashtag, Produk } from "@/models";
-import { env } from "@/lib/env";
+import { assetUrl } from "@/lib/env";
 
 interface ProductFormProps {
   mode: "create" | "update";
@@ -178,7 +178,7 @@ const ProductForm: React.FC<ProductFormProps> = ({
     placeholder: "Pilih file thumbnail (PNG, JPG)",
     maxSize: 5 * 1024 * 1024,
     allowedExtensions: [".png", ".jpg", ".jpeg"],
-    previewUrl: mode === "update" && initialData?.thumbnail ? env.baseUrl + initialData.thumbnail : "",
+    previewUrl: mode === "update" && initialData?.thumbnail ? assetUrl(initialData.thumbnail) : "",
   };
 
   const onCancel = () => {

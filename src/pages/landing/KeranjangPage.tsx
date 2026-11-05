@@ -6,13 +6,10 @@ import { currency_format } from '@/lib/number_format';
 import { Card, CardBody, Button, Checkbox, Divider } from '@heroui/react';
 import { Trash2, ShoppingBag, Store, AlertCircle, Plus, Minus, ArrowRight } from 'lucide-react';
 import SafeImage from '@/components/SafeImage';
-import { env } from '@/lib/env';
+import { assetUrl } from '@/lib/env';
 
 interface CartItem {
     id: number;
-    ipAdress: string;
-    tokenSession: string;
-    sessionExpired: string;
     tokoId: number;
     produkId: number;
     totalHarga: number;
@@ -204,7 +201,7 @@ const KeranjangPage = () => {
                                                             <SafeImage
                                                                 alt={item.produk.nama_produk}
                                                                 className="w-full h-full object-cover"
-                                                                src={item.produk.thumbnail ? env.baseUrl + item.produk.thumbnail : undefined}
+                                                                src={assetUrl(item.produk.thumbnail)}
                                                                 fallbackType="produk"
                                                             />
                                                         </div>

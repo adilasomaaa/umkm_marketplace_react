@@ -31,6 +31,13 @@ import ManagePersonil from './pages/dashboard/ManagePersonil';
 import KeranjangPage from './pages/landing/KeranjangPage';
 import CheckoutPage from './pages/landing/CheckoutPage';
 import AuthLayout from './layouts/AuthLayout';
+import CustomerRoute from './components/CustomerRoute';
+import MasukPage from './pages/customer/MasukPage';
+import PesananPage from './pages/customer/PesananPage';
+import PesananDetailPage from './pages/customer/PesananDetailPage';
+import ProfilPage from './pages/customer/ProfilPage';
+import ManagePesanan from './pages/dashboard/ManagePesanan';
+import ProfilePage from './pages/dashboard/ProfilePage';
 
 function App() {
   return (
@@ -59,6 +66,7 @@ function App() {
           <Route path="/dashboard/manage-owners" element={<ManagePemilikToko />} />
           <Route path="/dashboard/manage-roles" element={<ManageRole />} />
           <Route path="/dashboard/manage-permissions" element={<ManagePermissions />} />
+          <Route path="/dashboard/manage-all-orders" element={<ManagePesanan mode="admin" />} />
         </Route>
 
         
@@ -79,6 +87,18 @@ function App() {
           <Route path="/dashboard/manage-product/edit/:id" element={<EditProduk />} />
           <Route path="/dashboard/manage-product/:id" element={<DetailProduk />} />
           <Route path="/dashboard/manage-personels" element={<ManagePersonil />} />
+          <Route path="/dashboard/manage-orders" element={<ManagePesanan />} />
+        </Route>
+
+        {/* admin & pemilik toko */}
+        <Route
+          element={
+            <ProtectedRoute roles={["admin", "client"]} redirectTo="/">
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/dashboard/profile" element={<ProfilePage />} />
         </Route>
 
         <Route element={
@@ -87,8 +107,12 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/category/:kategoriId" element={<KategoriPage />} />
-          <Route path="/keranjang" element={<KeranjangPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/masuk" element={<MasukPage />} />
+          <Route path="/keranjang" element={<CustomerRoute><KeranjangPage /></CustomerRoute>} />
+          <Route path="/checkout" element={<CustomerRoute><CheckoutPage /></CustomerRoute>} />
+          <Route path="/pesanan" element={<CustomerRoute><PesananPage /></CustomerRoute>} />
+          <Route path="/pesanan/:kode" element={<CustomerRoute><PesananDetailPage /></CustomerRoute>} />
+          <Route path="/profil" element={<CustomerRoute><ProfilPage /></CustomerRoute>} />
           <Route path="/:tokoSlug/:produkSlug" element={<ProdukPage />} />
           <Route path="/:slug" element={<TokoPage />} />
         </Route>

@@ -90,6 +90,18 @@ export async function http<T>(
 
     return data as T;
   } catch (err: any) {
+    // "Failed to fetch" = request tidak pernah mendapat respons (server mati, URL salah, atau diblokir CORS).
+    if (!res && err instanceof TypeError) {
+      console.error(
+        `[HTTP] ${method} ${url} gagal terhubung: ${err.message}.\n` +
+          `Cek: (1) backend berjalan di ${BASE_URL}, (2) origin ${window.location.origin} diizinkan CORS backend, ` +
+          `(3) terminal backend untuk error saat startup (mis. koneksi database).`
+      );
+      err = new Error(`Tidak dapat terhubung ke server (${url.origin}). Pastikan backend berjalan.`);
+    } else {
+      console.error(`[HTTP] ${method} ${url} -> ${res?.status ?? "?"}: ${err?.message}`);
+    }
+
     // Network/parsing error (sebelum res.ok dicek) → tetap toast untuk non-GET
     if (toast && method !== "GET") {
       addToast({

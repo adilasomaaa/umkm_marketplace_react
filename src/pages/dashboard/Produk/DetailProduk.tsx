@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import DashboardBreadcrumbs from '@/components/Dashboard/Breadcrumbs';
-import { env } from '@/lib/env';
+import { assetUrl } from '@/lib/env';
 import { currency_format } from '@/lib/number_format';
 import type { Produk, Ulasan } from '@/models';
 import { produkService } from '@/services/ProdukService';
@@ -204,7 +204,7 @@ const DetailProduk = () => {
                         <div className="overflow-hidden rounded-2xl border border-default-100 bg-default-50 flex items-center justify-center p-2 relative">
                             <SafeImage 
                                 isZoomed 
-                                src={produk?.thumbnail ? env.baseUrl + produk.thumbnail : undefined} 
+                                src={produk?.thumbnail ? assetUrl(produk.thumbnail) : undefined} 
                                 fallbackType="produk"
                                 className="w-full object-cover max-h-[300px] rounded-xl"
                             />

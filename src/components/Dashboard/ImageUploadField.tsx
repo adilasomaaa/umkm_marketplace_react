@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Button, Image } from '@heroui/react';
 import { UploadIcon, XIcon } from 'lucide-react';
 import type { FormFieldConfig } from '@/types';
@@ -26,30 +26,36 @@ const ImageUploadField: React.FC<ImageUploadFieldComponentProps> = ({
   setValue,
 }) => {
   const fileValue = watch(field.key);
-  const [preview, setPreview] = useState<string | null>(field.previewUrl || null);
   const isInvalid = !!errors[field.key];
   const errorMessage = errors[field.key]?.message as string;
+  const inputEl = useRef<HTMLInputElement | null>(null);
 
+  // File yang baru dipilih pengguna (jika ada).
+  const newFile: File | null =
+    fileValue && fileValue.length > 0 && fileValue[0] instanceof File ? fileValue[0] : null;
+
+  const [newFileUrl, setNewFileUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (fileValue && fileValue.length > 0 && fileValue[0] instanceof File) {
-      const newFile = fileValue[0];
-      const objectUrl = URL.createObjectURL(newFile);
-      setPreview(objectUrl);
-
-      return () => URL.revokeObjectURL(objectUrl);
-    } else if (field.previewUrl && !fileValue) {
-      const isUrlInvalid = field.previewUrl.endsWith('/null') || field.previewUrl.endsWith('/undefined') || field.previewUrl.includes('null') || field.previewUrl.includes('undefined');
-      setPreview(isUrlInvalid ? null : field.previewUrl);
-    } else if (!fileValue) {
-      setPreview(null);
+    if (!newFile) {
+      setNewFileUrl(null);
+      return;
     }
-  }, [fileValue, field.previewUrl]);
+    const objectUrl = URL.createObjectURL(newFile);
+    setNewFileUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [newFile]);
 
-  const handleClearFile = useCallback(() => {
-    setValue(field.key, null, { shouldValidate: true });
-    setPreview(null);
+  // Gambar yang sudah tersimpan (mode edit); abaikan URL yang jelas rusak.
+  const existingUrl =
+    field.previewUrl && !/null|undefined/.test(field.previewUrl) ? field.previewUrl : null;
 
-}, [field.key, setValue]);
+  // Pilihan baru menimpa gambar lama; membatalkan pilihan mengembalikan gambar lama.
+  const preview = newFileUrl ?? existingUrl;
+
+  const handleCancelNewFile = useCallback(() => {
+    if (inputEl.current) inputEl.current.value = "";
+    setValue(field.key, "", { shouldValidate: true });
+  }, [field.key, setValue]);
 
   const allowedExtDisplay = useMemo(() => {
     return field.allowedExtensions?.map(ext => ext.toUpperCase().replace('.', '')).join(', ') || 'Semua';
@@ -67,7 +73,7 @@ const ImageUploadField: React.FC<ImageUploadFieldComponentProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm font-medium text-default-700">{field.label}</label>
-      <div className={`border-2 ${isInvalid ? 'border-danger-400' : 'border-dashed border-default-300'} rounded-lg p-4 flex flex-col items-center justify-center transition-colors`}>
+      <div className={`border-2 ${isInvalid ? 'border-danger-400' : 'border-dashed border-default-300'} rounded-lg p-4 flex flex-col items-center justify-center gap-3 transition-colors`}>
         {preview ? (
           <div className="relative w-full max-h-48 overflow-hidden rounded-lg">
             <Image
@@ -75,16 +81,19 @@ const ImageUploadField: React.FC<ImageUploadFieldComponentProps> = ({
               alt="Preview Gambar"
               className="object-contain w-full h-48"
             />
-            <Button
-              isIconOnly
-              size="sm"
-              color="danger"
-              variant="light"
-              className="absolute top-1 right-1 z-10"
-              onPress={handleClearFile}
-            >
-              <XIcon className="h-4 w-4" />
-            </Button>
+            {newFile && (
+              <Button
+                isIconOnly
+                size="sm"
+                color="danger"
+                variant="flat"
+                aria-label="Batalkan pilihan foto"
+                className="absolute top-1 right-1 z-10"
+                onPress={handleCancelNewFile}
+              >
+                <XIcon className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 w-full">
@@ -92,26 +101,29 @@ const ImageUploadField: React.FC<ImageUploadFieldComponentProps> = ({
             <p className="text-sm text-default-500 text-center">
               {field.placeholder || "Seret dan lepas gambar di sini"}
             </p>
-            <input
-              type="file"
-              id={field.key}
-              name={name}
-              onBlur={onBlur}
-              ref={ref}
-              onChange={(e) => {
-                onChange(e); 
-              }}
-              className="hidden"
-              accept={field.allowedExtensions?.join(',')}
-            />
-            <label
-              htmlFor={field.key}
-              className="cursor-pointer px-4 py-2 bg-primary-500 text-white rounded-md text-sm font-medium hover:bg-primary-600 transition-colors"
-            >
-              Pilih File
-            </label>
           </div>
         )}
+
+        {/* Input selalu dirender agar foto bisa dipilih/diganti kapan pun, termasuk saat gambar lama tampil. */}
+        <input
+          type="file"
+          id={field.key}
+          name={name}
+          onBlur={onBlur}
+          ref={(el) => {
+            ref(el);
+            inputEl.current = el;
+          }}
+          onChange={onChange}
+          className="hidden"
+          accept={field.allowedExtensions?.join(',')}
+        />
+        <label
+          htmlFor={field.key}
+          className="cursor-pointer px-4 py-2 bg-primary-500 text-white rounded-md text-sm font-medium hover:bg-primary-600 transition-colors"
+        >
+          {preview ? "Ganti Foto" : "Pilih File"}
+        </label>
       </div>
 
       {(field.maxSize || field.allowedExtensions) && (

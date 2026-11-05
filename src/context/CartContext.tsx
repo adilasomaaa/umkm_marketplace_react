@@ -1,10 +1,12 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { keranjangService } from '../services/KeranjangService';
+import { useAuth } from './AuthContext';
+import { getRole } from '@/lib/rbac';
 
 interface CartContextType {
   cartCount: number;
   fetchCartCount: () => Promise<void>;
-  addToCart: (tokoId: number, produkId: number, quantiti: number) => Promise<void>;
+  addToCart: (produkId: number, quantiti: number) => Promise<void>;
   removeFromCart: (id: number) => Promise<void>;
   updateCartQty: (id: number, quantiti: number) => Promise<void>;
 }
@@ -12,24 +14,25 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [cartCount, setCartCount] = useState<number>(() => {
-    const saved = localStorage.getItem('cart-count');
-    return saved ? parseInt(saved, 10) : 0;
-  });
+  const { user } = useAuth();
+  const isCustomer = getRole(user) === 'customer';
+  const [cartCount, setCartCount] = useState(0);
 
-  const fetchCartCount = async () => {
+  const fetchCartCount = useCallback(async () => {
+    if (!isCustomer) {
+      setCartCount(0);
+      return;
+    }
     try {
       const items = await keranjangService.index();
-      const totalQty = items.reduce((sum: number, item: any) => sum + item.quantiti, 0);
-      setCartCount(totalQty);
-      localStorage.setItem('cart-count', totalQty.toString());
+      setCartCount(items.reduce((sum: number, item: { quantiti: number }) => sum + item.quantiti, 0));
     } catch (error) {
       console.error('Error fetching cart count:', error);
     }
-  };
+  }, [isCustomer]);
 
-  const addToCart = async (tokoId: number, produkId: number, quantiti: number) => {
-    await keranjangService.add({ tokoId, produkId, quantiti });
+  const addToCart = async (produkId: number, quantiti: number) => {
+    await keranjangService.add({ produkId, quantiti });
     await fetchCartCount();
   };
 
@@ -44,11 +47,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('x-cart-token');
-    if (token) {
-      fetchCartCount();
-    }
-  }, []);
+    fetchCartCount();
+  }, [fetchCartCount]);
 
   return (
     <CartContext.Provider value={{ cartCount, fetchCartCount, addToCart, removeFromCart, updateCartQty }}>

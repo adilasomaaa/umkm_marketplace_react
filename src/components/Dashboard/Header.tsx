@@ -1,9 +1,9 @@
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@heroui/button'
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, User } from '@heroui/react';
-import { LogOut, Mail, Menu } from 'lucide-react';
+import { KeyRound, LogOut, Mail, Menu, UserRound } from 'lucide-react';
 import React from 'react'
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Avatar from '@/assets/avatar.jpg';
 
 interface HeaderProps {
@@ -12,6 +12,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ setOpenMobile }) => {
     const { user, logout } = useAuth();
+    const navigate = useNavigate();
     
   return (
     <header className="h-16 border-b border-gray-200 flex items-center px-4 gap-3">
@@ -50,6 +51,14 @@ const Header: React.FC<HeaderProps> = ({ setOpenMobile }) => {
                         isReadOnly 
                         className="text-xs flex items-center gap-2">
                         {user?.email}
+                    </DropdownItem>
+                    <DropdownItem
+                        startContent={<UserRound />}
+                        key="profile"
+                        onPress={() => navigate('/dashboard/profile')}
+                        endContent={user?.mustChangePassword ? <KeyRound className="h-4 w-4 text-warning" /> : null}
+                        className="flex items-center gap-2">
+                        Profil Saya
                     </DropdownItem>
                     <DropdownItem 
                         startContent={<LogOut />}

@@ -14,7 +14,7 @@ import DataTable, {
 import type { Produk } from "@/models";
 import { produkService } from "@/services/ProdukService";
 import type { DisplayFieldConfig } from "@/types";
-import { env } from "@/lib/env";
+import { assetUrl } from '@/lib/env';
 import ShowModal from "@/components/Dashboard/ShowModal";
 import DeleteModal from "@/components/Dashboard/DeleteModal";
 import { useAuth } from "@/context/AuthContext";
@@ -32,7 +32,7 @@ const produkColumns: Column<Produk>[] = [
     renderCell: (item: Produk) => (
       <Link to={`/dashboard/manage-product/${item.id}`} className="cursor-pointer">
         <div className="flex items-center gap-4">
-          <Avatar src={item.thumbnail && !item.thumbnail.includes('null') && !item.thumbnail.includes('undefined') ? env.baseUrl + item.thumbnail : undefined} />
+          <Avatar src={assetUrl(item.thumbnail)} />
           <div className="flex flex-col">
             <span className="font-medium text-gray-900 dark:text-white">{item.nama_produk}</span>
             {item.hashtags && item.hashtags.length > 0 && (
