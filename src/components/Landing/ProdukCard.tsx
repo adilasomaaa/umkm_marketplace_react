@@ -2,7 +2,7 @@ import { assetUrl } from '@/lib/env';
 import { currency_format } from '@/lib/number_format';
 import type { Produk } from '@/models'
 import { Card, CardBody, CardFooter } from '@heroui/react'
-import { Star } from 'lucide-react';
+import { Pin, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SafeImage from '@/components/SafeImage';
 
@@ -25,7 +25,7 @@ const ProdukCard = ({ item, index }: ProdukCardProps) => {
     >
         <CardBody className="overflow-visible p-0 relative">
             {/* Status Stok Badge */}
-            <div className="absolute top-2 left-2 z-10">
+            <div className="absolute top-2 left-2 z-20 pointer-events-none">
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm select-none ${
                     isAvailable 
                         ? 'bg-success-500/90 backdrop-blur-sm text-white' 
@@ -37,10 +37,20 @@ const ProdukCard = ({ item, index }: ProdukCardProps) => {
 
             {/* Total Ulasan Badge */}
             {item.totalUlasan > 0 && (
-                <div className="absolute top-2 right-2 z-10">
+                <div className="absolute top-2 right-2 z-20 pointer-events-none">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-sm text-warning-600 shadow-sm flex items-center gap-0.5 select-none border border-warning-100">
                         <Star className="w-2.5 h-2.5 fill-warning-500 stroke-warning-500" /> 
                         {item.totalUlasan}
+                    </span>
+                </div>
+            )}
+
+            {/* Produk Unggulan Badge */}
+            {item.isUnggulan && (
+                <div className="absolute bottom-2 left-2 z-20 pointer-events-none">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning-500/95 backdrop-blur-sm text-white shadow-sm flex items-center gap-1 select-none">
+                        <Pin className="w-2.5 h-2.5 fill-white" />
+                        Unggulan
                     </span>
                 </div>
             )}

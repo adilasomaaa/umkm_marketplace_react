@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DashboardBreadcrumbs from "@/components/Dashboard/Breadcrumbs";
 import {
   type SortDescriptor,
@@ -9,6 +9,7 @@ import {
 } from "@heroui/react";
 import DataTable, {
   type Column,
+  type ExtraAction,
   type FilterConfig,
 } from "@/components/Dashboard/DataTable";
 import type { Produk } from "@/models";
@@ -21,9 +22,12 @@ import { useAuth } from "@/context/AuthContext";
 import { currency_format } from "@/lib/number_format";
 import { Link, useNavigate } from "react-router-dom";
 import ManageHashtagModal from "@/components/Dashboard/ManageHashtagModal";
-import { Tag } from "lucide-react";
+import { Pin, Tag } from "lucide-react";
 
-const produkColumns: Column<Produk>[] = [
+const getProdukColumns = (
+  togglingUnggulanId: number | null,
+  onToggleUnggulan: (item: Produk) => void,
+): Column<Produk>[] => [
   {
     name: "Nama Produk",
     uid: "nama_produk",
@@ -96,6 +100,29 @@ const produkColumns: Column<Produk>[] = [
         })}</span>
     )
   },
+  {
+    name: "Unggulan",
+    uid: "isUnggulan",
+    sortable: true,
+    defaultVisible: true,
+    renderCell: (item: Produk) => (
+      <Button
+        size="sm"
+        variant={item.isUnggulan ? "flat" : "bordered"}
+        color={item.isUnggulan ? "warning" : "default"}
+        isLoading={togglingUnggulanId === item.id}
+        startContent={
+          togglingUnggulanId === item.id ? null : (
+            <Pin className={`w-3.5 h-3.5 ${item.isUnggulan ? "fill-warning-500" : ""}`} />
+          )
+        }
+        onPress={() => onToggleUnggulan(item)}
+        className="font-medium"
+      >
+        {item.isUnggulan ? "Unggulan" : "Pin"}
+      </Button>
+    ),
+  },
   { name: "ACTIONS", uid: "actions", defaultVisible: true },
 ];
 
@@ -118,6 +145,7 @@ const ManageProduk = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [viewingItem, setViewingItem] = useState<Produk | null>(null);
   const [isHashtagModalOpen, setIsHashtagModalOpen] = useState(false);
+  const [togglingUnggulanId, setTogglingUnggulanId] = useState<number | null>(null);
 
   const handleOpenDeleteModal = (item: Produk) => {
     setDeletingItem(item);
@@ -181,9 +209,18 @@ const ManageProduk = () => {
       type: "dropdown",
       selectionMode: "multiple",
       options: [
-        { name: "Active", uid: "active" },
-        { name: "Pending", uid: "pending" },
-        { name: "Banned", uid: "banned" },
+        { name: "Tampilkan", uid: "tampilkan" },
+        { name: "Sembunyikan", uid: "sembunyikan" },
+      ],
+    },
+    {
+      key: "isUnggulan",
+      label: "Unggulan",
+      type: "dropdown",
+      selectionMode: "single",
+      options: [
+        { name: "Unggulan", uid: "true" },
+        { name: "Reguler", uid: "false" },
       ],
     },
   ];
@@ -195,12 +232,17 @@ const ManageProduk = () => {
         filterState.status instanceof Set && filterState.status.size > 0
           ? Array.from(filterState.status).join(",")
           : undefined;
+      const unggulanValue =
+        filterState.isUnggulan instanceof Set && filterState.isUnggulan.size > 0
+          ? Array.from(filterState.isUnggulan)[0]
+          : undefined;
       const response = await produkService.index({
         tokoId: user?.toko?.id,
         page: paginationInfo.page,
         limit: paginationInfo.limit,
         search: filterValue || undefined,
         status: statusValue || undefined,
+        isUnggulan: unggulanValue,
       });
       setItems(response.data);
       setPaginationInfo(response.meta);
@@ -219,6 +261,48 @@ const ManageProduk = () => {
       clearTimeout(timer);
     };
   }, [fetchItems]);
+
+  const handleToggleUnggulan = useCallback(async (item: Produk) => {
+    setTogglingUnggulanId(item.id);
+    try {
+      const response = await produkService.toggleUnggulan(item.id);
+      setItems((prev) =>
+        prev.map((p) =>
+          p.id === item.id ? { ...p, isUnggulan: response.data.isUnggulan } : p,
+        ),
+      );
+    } catch (error) {
+      console.error("Gagal mengubah status produk unggulan:", error);
+    } finally {
+      setTogglingUnggulanId(null);
+    }
+  }, []);
+
+  const produkColumns = useMemo(
+    () => getProdukColumns(togglingUnggulanId, handleToggleUnggulan),
+    [togglingUnggulanId, handleToggleUnggulan],
+  );
+
+  const extraActions: ExtraAction<Produk>[] = useMemo(() => {
+    return [
+      {
+        key: "toggle-unggulan",
+        label: (item: Produk) =>
+          item.isUnggulan ? "Hapus dari Unggulan" : "Jadikan Unggulan",
+        icon: (item: Produk) => (
+          <Pin
+            className={`w-4 h-4 ${
+              item.isUnggulan
+                ? "text-warning-500 fill-warning-500"
+                : "text-default-400"
+            }`}
+          />
+        ),
+        onClick: handleToggleUnggulan,
+        isDisabled: (item: Produk) => togglingUnggulanId === item.id,
+      },
+    ];
+  }, [handleToggleUnggulan, togglingUnggulanId]);
 
   const handleConfirmDelete = async () => {
     if (!deletingItem) return;
@@ -266,6 +350,7 @@ const ManageProduk = () => {
         onEditItem={handleOpenEditModal}
         onViewItem={handleOpenViewModal}
         onDeleteItem={handleOpenDeleteModal}
+        extraActions={extraActions}
       />
       <ShowModal<Produk>
         isOpen={isViewModalOpen}

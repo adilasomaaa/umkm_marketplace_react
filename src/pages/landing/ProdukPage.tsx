@@ -10,7 +10,7 @@ import type { Produk, Toko } from '@/models';
 import { produkService } from '@/services/ProdukService';
 import { tokoService } from '@/services/TokoService';
 import { Button, Chip, Divider, addToast, useDisclosure } from '@heroui/react';
-import { MessageSquareText, ShoppingCart, Star, Share2 } from 'lucide-react';
+import { MessageSquareText, Pin, ShoppingCart, Star, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -208,9 +208,22 @@ const ProdukPage = () => {
                     <div className="bg-white border border-default-100 rounded-3xl p-6 shadow-sm flex flex-col gap-4">
                         {/* Category & Rating */}
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <Chip color="success" variant="flat" size="sm" className="font-bold">
-                                {produk?.kategori.nama_kategori}
-                            </Chip>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Chip color="success" variant="flat" size="sm" className="font-bold">
+                                    {produk?.kategori.nama_kategori}
+                                </Chip>
+                                {produk?.isUnggulan && (
+                                    <Chip
+                                        color="warning"
+                                        variant="flat"
+                                        size="sm"
+                                        className="font-bold"
+                                        startContent={<Pin className="w-3 h-3 fill-warning-500" />}
+                                    >
+                                        Produk Unggulan
+                                    </Chip>
+                                )}
+                            </div>
                             
                             {/* Star Rating Badge */}
                             <div className="flex items-center gap-1.5 bg-warning-50 border border-warning-100 px-3 py-1 rounded-full select-none">

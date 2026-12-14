@@ -28,6 +28,7 @@ import {
   X, 
   Trash, 
   CornerDownRight, 
+  Pin,
   Reply 
 } from 'lucide-react';
 import SafeImage from '@/components/SafeImage';
@@ -37,6 +38,7 @@ const DetailProduk = () => {
     const { id } = useParams();
 
     const [produk, setProduk] = useState<Produk | null>(null);
+    const [isTogglingUnggulan, setIsTogglingUnggulan] = useState(false);
     const [ulasan, setUlasan] = useState<Ulasan[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isUlasanLoading, setIsUlasanLoading] = useState(false);
@@ -180,6 +182,19 @@ const DetailProduk = () => {
         }
     };
 
+    const handleToggleUnggulan = async () => {
+        if (!produk) return;
+        setIsTogglingUnggulan(true);
+        try {
+            const response = await produkService.toggleUnggulan(produk.id);
+            setProduk((prev) => (prev ? { ...prev, isUnggulan: response.data.isUnggulan } : prev));
+        } catch (error) {
+            console.error("Gagal mengubah status produk unggulan:", error);
+        } finally {
+            setIsTogglingUnggulan(false);
+        }
+    };
+
     if (isLoading) {
         return (
             <div className="flex justify-center items-center h-64">
@@ -230,6 +245,29 @@ const DetailProduk = () => {
                                     {produk?.status}
                                 </Chip>
                             </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-default-500 font-medium">Produk Unggulan</span>
+                                <Chip
+                                    color={produk?.isUnggulan ? 'warning' : 'default'}
+                                    variant="flat"
+                                    size="sm"
+                                    className="font-bold"
+                                    startContent={produk?.isUnggulan ? <Pin className="w-3 h-3 fill-warning-500" /> : undefined}
+                                >
+                                    {produk?.isUnggulan ? 'Unggulan' : 'Reguler'}
+                                </Chip>
+                            </div>
+                            <Button
+                                color={produk?.isUnggulan ? 'warning' : 'default'}
+                                variant={produk?.isUnggulan ? 'flat' : 'bordered'}
+                                size="sm"
+                                isLoading={isTogglingUnggulan}
+                                onPress={handleToggleUnggulan}
+                                startContent={isTogglingUnggulan ? null : <Pin className={`w-3.5 h-3.5 ${produk?.isUnggulan ? 'fill-warning-500' : ''}`} />}
+                                className="w-full font-semibold"
+                            >
+                                {produk?.isUnggulan ? 'Hapus dari Produk Unggulan' : 'Jadikan Produk Unggulan'}
+                            </Button>
                             <div className="flex flex-col gap-1.5 mt-1">
                                 <span className="text-default-500 font-medium">Tersedia di Cabang:</span>
                                 <div className="flex flex-wrap gap-1">

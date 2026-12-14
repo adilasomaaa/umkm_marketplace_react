@@ -35,6 +35,14 @@ interface DateFilter extends BaseFilter {
 
 export type FilterConfig = DropdownFilter | DateFilter;
 
+export interface ExtraAction<T> {
+  key: string;
+  label: string | ((item: T) => string);
+  icon?: React.ReactNode | ((item: T) => React.ReactNode);
+  onClick: (item: T) => void;
+  isDisabled?: (item: T) => boolean;
+}
+
 export interface DataTableProps<T> {
   data: T[];
   columns: Column<T>[];
@@ -64,6 +72,7 @@ export interface DataTableProps<T> {
   onEditItem?: (item: T) => void;
   onDeleteItem?: (item: T) => void;
   onViewItem?: (item: T) => void;
+  extraActions?: ExtraAction<T>[];
 }
 
 function getNestedValue<T>(obj: T, path: string): any {
@@ -103,6 +112,7 @@ const DataTable = <T extends { id: React.Key;[key: string]: any }>({
   onEditItem,
   onDeleteItem,
   onViewItem,
+  extraActions,
 }: DataTableProps<T>) => {
   const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
   const initialVisibleColumns = React.useMemo(() => {
@@ -194,6 +204,24 @@ const DataTable = <T extends { id: React.Key;[key: string]: any }>({
         if (headerColumns.length <= 6) {
           return (
             <div className="relative flex justify-end items-center gap-1">
+              {extraActions?.map((action) => {
+                const icon = typeof action.icon === 'function' ? action.icon(item) : action.icon;
+                const label = typeof action.label === 'function' ? action.label(item) : action.label;
+                return (
+                  <Button
+                    key={action.key}
+                    isIconOnly
+                    size="sm"
+                    variant="light"
+                    aria-label={label}
+                    title={label}
+                    isDisabled={action.isDisabled ? action.isDisabled(item) : false}
+                    onPress={() => action.onClick(item)}
+                  >
+                    {icon}
+                  </Button>
+                );
+              })}
               {onViewItem && (
                 <Button isIconOnly size="sm" variant="light" onPress={() => onViewItem(item)}>
                   <EyeIcon className="w-4 h-4 text-default-400" />
@@ -223,14 +251,21 @@ const DataTable = <T extends { id: React.Key;[key: string]: any }>({
               </DropdownTrigger>
               <DropdownMenu aria-label="Actions">
                 {[
-                  { key: "view", label: "View", func: onViewItem },
-                  { key: "edit", label: "Edit", func: onEditItem },
-                  { key: "delete", label: "Delete", func: onDeleteItem },
+                  ...(extraActions?.map((action) => ({
+                    key: action.key,
+                    label: typeof action.label === 'function' ? action.label(item) : action.label,
+                    func: action.onClick,
+                    isDisabled: action.isDisabled ? action.isDisabled(item) : false,
+                  })) || []),
+                  { key: "view", label: "View", func: onViewItem, isDisabled: false },
+                  { key: "edit", label: "Edit", func: onEditItem, isDisabled: false },
+                  { key: "delete", label: "Delete", func: onDeleteItem, isDisabled: false },
                 ]
                   .filter((action) => action.func)
                   .map((action) => (
                     <DropdownItem
                       key={action.key}
+                      isDisabled={action.isDisabled}
                       onPress={() => action.func!(item)}
                     >
                       {action.label}
@@ -252,7 +287,8 @@ const DataTable = <T extends { id: React.Key;[key: string]: any }>({
     headerColumns.length,
     onViewItem,
     onEditItem,
-    onDeleteItem
+    onDeleteItem,
+    extraActions,
   ]);
 
   const topContent = React.useMemo(() => {

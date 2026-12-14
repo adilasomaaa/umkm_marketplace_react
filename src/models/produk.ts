@@ -16,6 +16,7 @@ export type Produk = {
   kategoriId: number;
   kategori: Kategori;
   status: "tampilkan" | "sembunyikan";
+  isUnggulan?: boolean;
   produkCabangs: {
     id: number;
     produkId: number;
@@ -43,6 +44,7 @@ export type ProdukUpdatePayload = {
   hashtagIds?: number[];
   thumbnail: string;
   status: "tampilkan" | "sembunyikan";
+  isUnggulan?: boolean;
 };
 
 export type ProdukCreatePayload = {
@@ -55,6 +57,7 @@ export type ProdukCreatePayload = {
   hashtagIds?: number[];
   thumbnail: string;
   status: "tampilkan" | "sembunyikan";
+  isUnggulan?: boolean;
 };
 
 export interface PaginatedProdukResponse {

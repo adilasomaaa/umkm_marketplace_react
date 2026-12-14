@@ -119,4 +119,11 @@ export const produkService = {
       auth: true,
     });
   },
+
+  async toggleUnggulan(id: number) {
+    return await http<{ data: Produk }>(`produk/${id}/unggulan`, {
+      method: "PATCH",
+      auth: true,
+    });
+  },
 };
